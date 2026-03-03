@@ -1,0 +1,1344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pomodoro — Focus Timer</title>
+    <meta
+      name="description"
+      content="A minimal, focused Pomodoro timer with session tracking and beautiful design."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        /* Palette — Warm Earthy */
+        --terracotta: #c75b39;
+        --terracotta-soft: #d4795e;
+        --cream: #faf5f0;
+        --cream-dark: #f0e8df;
+        --charcoal: #2d2a26;
+        --charcoal-soft: #4a4640;
+        --sage: #7b9e6b;
+        --sage-soft: #a3c194;
+        --amber: #d4a24e;
+
+        /* Spacing scale */
+        --space-2xs: clamp(4px, 0.5vw, 6px);
+        --space-xs: clamp(8px, 1vw, 12px);
+        --space-sm: clamp(12px, 1.5vw, 18px);
+        --space-md: clamp(16px, 2vw, 24px);
+        --space-lg: clamp(24px, 3vw, 36px);
+        --space-xl: clamp(32px, 4vw, 48px);
+        --space-2xl: clamp(48px, 6vw, 72px);
+
+        /* Radii */
+        --radius-sm: 8px;
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --radius-full: 9999px;
+
+        /* Ring */
+        --ring-size: clamp(240px, 40vw, 340px);
+        --ring-stroke: 6;
+
+        /* Active color (switches with mode) */
+        --active-color: var(--terracotta);
+        --active-bg: var(--terracotta);
+      }
+
+      html {
+        font-size: 16px;
+      }
+
+      body {
+        font-family: "Space Grotesk", sans-serif;
+        background: var(--cream);
+        color: var(--charcoal);
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ---- Layout ---- */
+      .app {
+        width: 100%;
+        max-width: 1200px;
+        padding: var(--space-md) clamp(16px, 5vw, 60px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100dvh;
+      }
+
+      /* ---- Header ---- */
+      header {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: var(--space-sm) 0;
+        margin-bottom: var(--space-lg);
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        font-weight: 700;
+        font-size: clamp(18px, 2.5vw, 22px);
+        letter-spacing: -0.5px;
+        color: var(--charcoal);
+      }
+
+      .logo-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--terracotta);
+        flex-shrink: 0;
+      }
+
+      .header-actions {
+        display: flex;
+        gap: var(--space-xs);
+      }
+
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        border: none;
+        background: transparent;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: var(--charcoal-soft);
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+
+      .icon-btn:hover {
+        background: var(--cream-dark);
+        color: var(--charcoal);
+      }
+
+      /* ---- Mode Tabs ---- */
+      .mode-tabs {
+        display: flex;
+        gap: var(--space-2xs);
+        background: var(--cream-dark);
+        padding: 4px;
+        border-radius: var(--radius-full);
+        margin-bottom: var(--space-xl);
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .mode-tab {
+        border: none;
+        background: transparent;
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 500;
+        font-size: clamp(13px, 1.5vw, 15px);
+        padding: var(--space-xs) var(--space-md);
+        border-radius: var(--radius-full);
+        cursor: pointer;
+        color: var(--charcoal-soft);
+        transition: all 0.25s ease;
+        white-space: nowrap;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+      }
+
+      .mode-tab.active {
+        background: var(--active-bg);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      }
+
+      .mode-tab:not(.active):hover {
+        color: var(--charcoal);
+        background: rgba(0, 0, 0, 0.04);
+      }
+
+      /* ---- Timer Section ---- */
+      .timer-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-lg);
+        margin-bottom: var(--space-xl);
+      }
+
+      .timer-ring-wrapper {
+        position: relative;
+        width: var(--ring-size);
+        height: var(--ring-size);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .timer-ring-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+
+      .ring-bg {
+        fill: none;
+        stroke: var(--cream-dark);
+        stroke-width: var(--ring-stroke);
+      }
+
+      .ring-progress {
+        fill: none;
+        stroke: var(--active-color);
+        stroke-width: var(--ring-stroke);
+        stroke-linecap: round;
+        transition:
+          stroke-dashoffset 0.5s ease,
+          stroke 0.3s ease;
+      }
+
+      .timer-display {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2xs);
+      }
+
+      .timer-time {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: clamp(48px, 10vw, 80px);
+        font-weight: 600;
+        letter-spacing: -2px;
+        color: var(--charcoal);
+        line-height: 1;
+      }
+
+      .timer-label {
+        font-size: clamp(13px, 1.5vw, 15px);
+        font-weight: 500;
+        color: var(--charcoal-soft);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+      }
+
+      /* ---- Controls ---- */
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: var(--space-sm);
+      }
+
+      .btn-primary {
+        height: 56px;
+        padding: 0 var(--space-xl);
+        border: none;
+        border-radius: var(--radius-full);
+        background: var(--active-bg);
+        color: #fff;
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 600;
+        font-size: clamp(15px, 1.8vw, 17px);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        transition:
+          transform 0.15s,
+          box-shadow 0.2s,
+          background 0.3s;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        min-width: 140px;
+        justify-content: center;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+      }
+
+      .btn-primary:active {
+        transform: translateY(0);
+      }
+
+      .btn-secondary {
+        width: 48px;
+        height: 48px;
+        border: 2px solid var(--cream-dark);
+        background: transparent;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: var(--charcoal-soft);
+        transition: all 0.2s;
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--charcoal-soft);
+        color: var(--charcoal);
+        background: var(--cream-dark);
+      }
+
+      /* ---- Stats Row ---- */
+      .stats-row {
+        display: flex;
+        gap: var(--space-md);
+        margin-bottom: var(--space-xl);
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .stat-card {
+        background: #fff;
+        border-radius: var(--radius-md);
+        padding: var(--space-md) var(--space-lg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 120px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      }
+
+      .stat-value {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: clamp(24px, 3vw, 32px);
+        font-weight: 600;
+        color: var(--charcoal);
+      }
+
+      .stat-label {
+        font-size: clamp(11px, 1.2vw, 13px);
+        color: var(--charcoal-soft);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        font-weight: 500;
+      }
+
+      /* ---- Session History ---- */
+      .history-section {
+        width: 100%;
+        max-width: 540px;
+        margin-bottom: var(--space-2xl);
+      }
+
+      .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: var(--space-md);
+      }
+
+      .history-title {
+        font-size: clamp(16px, 2vw, 18px);
+        font-weight: 600;
+        letter-spacing: -0.3px;
+      }
+
+      .history-clear {
+        border: none;
+        background: var(--cream-dark);
+        font-family: "Space Grotesk", sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--charcoal-soft);
+        cursor: pointer;
+        padding: var(--space-xs) var(--space-sm);
+        border-radius: var(--radius-full);
+        transition:
+          color 0.2s,
+          background 0.2s;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+      }
+
+      .history-clear:hover {
+        color: var(--terracotta);
+        background: #e8ddd3;
+      }
+
+      .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+      }
+
+      .history-item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-sm);
+        padding: var(--space-sm) var(--space-md);
+        background: #fff;
+        border-radius: var(--radius-sm);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        transition: transform 0.15s;
+      }
+
+      .history-item:hover {
+        transform: translateX(4px);
+      }
+
+      .history-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .history-dot.work {
+        background: var(--terracotta);
+      }
+      .history-dot.short-break {
+        background: var(--sage);
+      }
+      .history-dot.long-break {
+        background: var(--amber);
+      }
+
+      .history-info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .history-mode {
+        font-weight: 600;
+        font-size: clamp(13px, 1.4vw, 15px);
+        color: var(--charcoal);
+      }
+
+      .history-time {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: clamp(11px, 1.2vw, 13px);
+        color: var(--charcoal-soft);
+      }
+
+      .history-duration {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: clamp(13px, 1.4vw, 15px);
+        font-weight: 500;
+        color: var(--charcoal-soft);
+        flex-shrink: 0;
+      }
+
+      .history-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: var(--charcoal-soft);
+        font-size: clamp(13px, 1.5vw, 15px);
+        padding: var(--space-xl) var(--space-md);
+        background: #fff;
+        border-radius: var(--radius-md);
+        gap: var(--space-sm);
+      }
+
+      .history-empty i {
+        opacity: 0.3;
+        flex-shrink: 0;
+      }
+
+      /* ---- Settings Modal ---- */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(45, 42, 38, 0.5);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: var(--space-md);
+        backdrop-filter: blur(4px);
+      }
+
+      .modal-overlay.open {
+        display: flex;
+      }
+
+      .modal {
+        background: var(--cream);
+        border-radius: var(--radius-lg);
+        padding: var(--space-lg);
+        width: 100%;
+        max-width: 420px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.15);
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: var(--space-lg);
+      }
+
+      .modal-title {
+        font-size: clamp(18px, 2.5vw, 22px);
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+
+      .setting-group {
+        margin-bottom: var(--space-lg);
+      }
+
+      .setting-group-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--charcoal-soft);
+        font-weight: 600;
+        margin-bottom: var(--space-sm);
+      }
+
+      .setting-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: var(--space-sm) 0;
+        gap: var(--space-sm);
+      }
+
+      .setting-label {
+        font-size: clamp(14px, 1.5vw, 15px);
+        font-weight: 500;
+      }
+
+      .setting-input {
+        width: 80px;
+        height: 44px;
+        border: 2px solid var(--cream-dark);
+        border-radius: var(--radius-sm);
+        text-align: center;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 16px;
+        font-weight: 500;
+        background: #fff;
+        color: var(--charcoal);
+        outline: none;
+        transition: border-color 0.2s;
+      }
+
+      .setting-input:focus {
+        border-color: var(--terracotta);
+      }
+
+      /* Toggle */
+      .toggle-wrapper {
+        width: 52px;
+        height: 28px;
+        background: var(--cream-dark);
+        border-radius: var(--radius-full);
+        cursor: pointer;
+        position: relative;
+        transition: background 0.25s;
+        flex-shrink: 0;
+      }
+
+      .toggle-wrapper.active {
+        background: var(--terracotta);
+      }
+
+      .toggle-knob {
+        width: 22px;
+        height: 22px;
+        background: #fff;
+        border-radius: 50%;
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        transition: transform 0.25s ease;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+      }
+
+      .toggle-wrapper.active .toggle-knob {
+        transform: translateX(24px);
+      }
+
+      .modal-save {
+        width: 100%;
+        height: 48px;
+        border: none;
+        border-radius: var(--radius-full);
+        background: var(--terracotta);
+        color: #fff;
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 600;
+        font-size: 15px;
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          box-shadow 0.2s;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .modal-save:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      }
+
+      /* ---- Footer ---- */
+      footer {
+        margin-top: auto;
+        padding: var(--space-lg) 0 var(--space-md);
+        text-align: center;
+        font-size: 12px;
+        color: var(--charcoal-soft);
+        opacity: 0.4;
+        letter-spacing: 0.5px;
+      }
+
+      /* ---- Animations ---- */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .timer-section {
+        animation: fadeIn 0.5s ease;
+      }
+      .stats-row {
+        animation: fadeIn 0.6s ease 0.1s both;
+      }
+      .history-section {
+        animation: fadeIn 0.7s ease 0.2s both;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.6;
+        }
+      }
+
+      .timer-time.running {
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      /* ---- Responsive ---- */
+      @media (max-width: 480px) {
+        .mode-tabs {
+          gap: 2px;
+        }
+        .mode-tab {
+          padding: var(--space-xs) var(--space-sm);
+          font-size: 13px;
+        }
+        .stat-card {
+          min-width: 100px;
+          padding: var(--space-sm) var(--space-md);
+        }
+        .btn-primary {
+          min-width: 120px;
+          height: 50px;
+          padding: 0 var(--space-lg);
+        }
+        .history-item {
+          padding: var(--space-xs) var(--space-sm);
+        }
+      }
+
+      @media (min-width: 768px) {
+        .stats-row {
+          gap: var(--space-lg);
+        }
+        .stat-card {
+          min-width: 150px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        header {
+          margin-bottom: var(--space-xl);
+        }
+        .timer-section {
+          margin-bottom: var(--space-2xl);
+        }
+      }
+
+      /* Mode-based theming */
+      body.mode-break {
+        --active-color: var(--sage);
+        --active-bg: var(--sage);
+      }
+      body.mode-long-break {
+        --active-color: var(--amber);
+        --active-bg: var(--amber);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Header -->
+      <header>
+        <div class="logo">
+          <div class="logo-dot"></div>
+          Pomodoro
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btnSettings" aria-label="Settings">
+            <i data-lucide="settings" style="width: 20px; height: 20px"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mode Tabs -->
+      <div class="mode-tabs" id="modeTabs">
+        <button class="mode-tab active" data-mode="work">Focus</button>
+        <button class="mode-tab" data-mode="short-break">Short Break</button>
+        <button class="mode-tab" data-mode="long-break">Long Break</button>
+      </div>
+
+      <!-- Timer -->
+      <div class="timer-section">
+        <div class="timer-ring-wrapper">
+          <svg class="timer-ring-svg" viewBox="0 0 200 200">
+            <circle class="ring-bg" cx="100" cy="100" r="90" />
+            <circle
+              class="ring-progress"
+              id="ringProgress"
+              cx="100"
+              cy="100"
+              r="90"
+            />
+          </svg>
+          <div class="timer-display">
+            <div class="timer-time" id="timerDisplay">25:00</div>
+            <div class="timer-label" id="timerLabel">Focus Time</div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn-secondary" id="btnReset" aria-label="Reset">
+            <i data-lucide="rotate-ccw" style="width: 18px; height: 18px"></i>
+          </button>
+          <button class="btn-primary" id="btnStart">
+            <i
+              data-lucide="play"
+              style="width: 18px; height: 18px"
+              id="startIcon"
+            ></i>
+            <span id="startLabel">Start</span>
+          </button>
+          <button class="btn-secondary" id="btnSkip" aria-label="Skip">
+            <i data-lucide="skip-forward" style="width: 18px; height: 18px"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value" id="statPomodoros">0</div>
+          <div class="stat-label">Pomodoros</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statMinutes">0</div>
+          <div class="stat-label">Minutes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statStreak">0</div>
+          <div class="stat-label">Streak</div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="history-section">
+        <div class="history-header">
+          <h2 class="history-title">Session History</h2>
+          <button class="history-clear" id="btnClearHistory">Clear All</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <div class="history-empty">
+            <i data-lucide="clock" style="width: 28px; height: 28px"></i>
+            <span>Complete a session to see your history</span>
+          </div>
+        </div>
+      </div>
+
+      <footer>Stay focused. One session at a time.</footer>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 class="modal-title">Settings</h2>
+          <button class="icon-btn" id="btnCloseSettings" aria-label="Close">
+            <i data-lucide="x" style="width: 20px; height: 20px"></i>
+          </button>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-group-title">Duration (minutes)</div>
+          <div class="setting-row">
+            <span class="setting-label">Focus</span>
+            <input
+              type="number"
+              class="setting-input"
+              id="setWork"
+              min="1"
+              max="120"
+              value="25"
+            />
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Short Break</span>
+            <input
+              type="number"
+              class="setting-input"
+              id="setShort"
+              min="1"
+              max="30"
+              value="5"
+            />
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Long Break</span>
+            <input
+              type="number"
+              class="setting-input"
+              id="setLong"
+              min="1"
+              max="60"
+              value="15"
+            />
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-group-title">Preferences</div>
+          <div class="setting-row">
+            <span class="setting-label">Auto-start breaks</span>
+            <div
+              class="toggle-wrapper"
+              id="toggleAutoBreak"
+              role="switch"
+              aria-checked="true"
+              tabindex="0"
+            >
+              <div class="toggle-knob"></div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Auto-start focus</span>
+            <div
+              class="toggle-wrapper"
+              id="toggleAutoWork"
+              role="switch"
+              aria-checked="false"
+              tabindex="0"
+            >
+              <div class="toggle-knob"></div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Sound notification</span>
+            <div
+              class="toggle-wrapper active"
+              id="toggleSound"
+              role="switch"
+              aria-checked="true"
+              tabindex="0"
+            >
+              <div class="toggle-knob"></div>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Long break every</span>
+            <input
+              type="number"
+              class="setting-input"
+              id="setInterval"
+              min="2"
+              max="10"
+              value="4"
+            />
+          </div>
+        </div>
+
+        <button class="modal-save" id="btnSaveSettings">Save Settings</button>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        // ---- State ----
+        const DEFAULT_SETTINGS = {
+          workMin: 25,
+          shortMin: 5,
+          longMin: 15,
+          autoBreak: true,
+          autoWork: false,
+          sound: true,
+          longInterval: 4,
+        };
+
+        let settings = { ...DEFAULT_SETTINGS };
+        let currentMode = "work"; // 'work' | 'short-break' | 'long-break'
+        let totalSeconds = settings.workMin * 60;
+        let remainingSeconds = totalSeconds;
+        let isRunning = false;
+        let intervalId = null;
+        let completedPomodoros = 0;
+        let totalFocusMinutes = 0;
+        let currentStreak = 0;
+        let sessions = [];
+
+        // ---- DOM refs ----
+        const $timer = document.getElementById("timerDisplay");
+        const $label = document.getElementById("timerLabel");
+        const $ring = document.getElementById("ringProgress");
+        const $btnStart = document.getElementById("btnStart");
+        const $startIcon = document.getElementById("startIcon");
+        const $startLabel = document.getElementById("startLabel");
+        const $btnReset = document.getElementById("btnReset");
+        const $btnSkip = document.getElementById("btnSkip");
+        const $statPom = document.getElementById("statPomodoros");
+        const $statMin = document.getElementById("statMinutes");
+        const $statStreak = document.getElementById("statStreak");
+        const $historyList = document.getElementById("historyList");
+        const $modeTabs = document.getElementById("modeTabs");
+        const $settingsModal = document.getElementById("settingsModal");
+
+        // Settings DOM
+        const $setWork = document.getElementById("setWork");
+        const $setShort = document.getElementById("setShort");
+        const $setLong = document.getElementById("setLong");
+        const $setInterval = document.getElementById("setInterval");
+        const $toggleAutoBreak = document.getElementById("toggleAutoBreak");
+        const $toggleAutoWork = document.getElementById("toggleAutoWork");
+        const $toggleSound = document.getElementById("toggleSound");
+
+        // ---- Ring setup ----
+        const CIRCUMFERENCE = 2 * Math.PI * 90;
+        $ring.style.strokeDasharray = CIRCUMFERENCE;
+        $ring.style.strokeDashoffset = 0;
+
+        function updateRing() {
+          const progress = 1 - remainingSeconds / totalSeconds;
+          $ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+        }
+
+        // ---- Timer logic ----
+        function formatTime(s) {
+          const m = Math.floor(s / 60);
+          const sec = s % 60;
+          return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+        }
+
+        function updateDisplay() {
+          $timer.textContent = formatTime(remainingSeconds);
+          updateRing();
+          document.title = `${formatTime(remainingSeconds)} — Pomodoro`;
+        }
+
+        function setMode(mode, autoStart = false) {
+          currentMode = mode;
+          isRunning = false;
+          clearInterval(intervalId);
+
+          // Body class for theming
+          document.body.className = "";
+          if (mode === "short-break") document.body.classList.add("mode-break");
+          else if (mode === "long-break")
+            document.body.classList.add("mode-long-break");
+
+          // Update tabs
+          document.querySelectorAll(".mode-tab").forEach((t) => {
+            t.classList.toggle("active", t.dataset.mode === mode);
+          });
+
+          // Set duration
+          const durations = {
+            work: settings.workMin,
+            "short-break": settings.shortMin,
+            "long-break": settings.longMin,
+          };
+          totalSeconds = durations[mode] * 60;
+          remainingSeconds = totalSeconds;
+
+          // Labels
+          const labels = {
+            work: "Focus Time",
+            "short-break": "Short Break",
+            "long-break": "Long Break",
+          };
+          $label.textContent = labels[mode];
+
+          updateStartButton();
+          updateDisplay();
+
+          if (autoStart) startTimer();
+        }
+
+        function updateStartButton() {
+          if (isRunning) {
+            $startIcon.dataset.lucide = "pause";
+            $startLabel.textContent = "Pause";
+          } else {
+            $startIcon.dataset.lucide = "play";
+            $startLabel.textContent =
+              remainingSeconds < totalSeconds ? "Resume" : "Start";
+          }
+          lucide.createIcons();
+          $timer.classList.toggle("running", isRunning);
+        }
+
+        function startTimer() {
+          if (isRunning) return;
+          isRunning = true;
+          updateStartButton();
+          intervalId = setInterval(() => {
+            remainingSeconds--;
+            updateDisplay();
+            if (remainingSeconds <= 0) {
+              clearInterval(intervalId);
+              isRunning = false;
+              onTimerComplete();
+            }
+          }, 1000);
+        }
+
+        function pauseTimer() {
+          isRunning = false;
+          clearInterval(intervalId);
+          updateStartButton();
+        }
+
+        function resetTimer() {
+          pauseTimer();
+          remainingSeconds = totalSeconds;
+          updateDisplay();
+          updateStartButton();
+        }
+
+        function onTimerComplete() {
+          // Play sound
+          if (settings.sound) playChime();
+
+          // Record session
+          const session = {
+            mode: currentMode,
+            duration: totalSeconds / 60,
+            completedAt: new Date().toISOString(),
+          };
+          sessions.unshift(session);
+
+          // Update stats
+          if (currentMode === "work") {
+            completedPomodoros++;
+            totalFocusMinutes += settings.workMin;
+            currentStreak++;
+          }
+
+          updateStats();
+          renderHistory();
+          saveData();
+
+          // Auto-transition
+          if (currentMode === "work") {
+            // Check if long break
+            if (
+              completedPomodoros > 0 &&
+              completedPomodoros % settings.longInterval === 0
+            ) {
+              setMode("long-break", settings.autoBreak);
+            } else {
+              setMode("short-break", settings.autoBreak);
+            }
+          } else {
+            setMode("work", settings.autoWork);
+          }
+
+          updateStartButton();
+        }
+
+        function skipSession() {
+          pauseTimer();
+          // Just move to next mode without recording
+          if (currentMode === "work") {
+            if (
+              completedPomodoros > 0 &&
+              (completedPomodoros + 1) % settings.longInterval === 0
+            ) {
+              setMode("long-break");
+            } else {
+              setMode("short-break");
+            }
+          } else {
+            setMode("work");
+          }
+        }
+
+        // ---- Sound ----
+        function playChime() {
+          try {
+            const ctx = new (
+              window.AudioContext || window.webkitAudioContext
+            )();
+            const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+            notes.forEach((freq, i) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = "sine";
+              osc.frequency.value = freq;
+              gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.2);
+              gain.gain.exponentialRampToValueAtTime(
+                0.001,
+                ctx.currentTime + i * 0.2 + 0.8,
+              );
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(ctx.currentTime + i * 0.2);
+              osc.stop(ctx.currentTime + i * 0.2 + 0.8);
+            });
+          } catch (e) {
+            /* silent fail */
+          }
+        }
+
+        // ---- Stats ----
+        function updateStats() {
+          $statPom.textContent = completedPomodoros;
+          $statMin.textContent = totalFocusMinutes;
+          $statStreak.textContent = currentStreak;
+        }
+
+        // ---- History ----
+        function renderHistory() {
+          if (sessions.length === 0) {
+            $historyList.innerHTML = `
+        <div class="history-empty">
+          <i data-lucide="clock" style="width:28px;height:28px"></i>
+          <span>Complete a session to see your history</span>
+        </div>`;
+            lucide.createIcons();
+            return;
+          }
+
+          const modeNames = {
+            work: "Focus",
+            "short-break": "Short Break",
+            "long-break": "Long Break",
+          };
+
+          $historyList.innerHTML = sessions
+            .slice(0, 20)
+            .map((s) => {
+              const time = new Date(s.completedAt);
+              const timeStr = time.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              return `
+        <div class="history-item">
+          <div class="history-dot ${s.mode}"></div>
+          <div class="history-info">
+            <div class="history-mode">${modeNames[s.mode]}</div>
+            <div class="history-time">${timeStr}</div>
+          </div>
+          <div class="history-duration">${s.duration}m</div>
+        </div>`;
+            })
+            .join("");
+        }
+
+        // ---- Persistence ----
+        function saveData() {
+          const data = {
+            settings,
+            completedPomodoros,
+            totalFocusMinutes,
+            currentStreak,
+            sessions,
+            savedDate: new Date().toDateString(),
+          };
+          localStorage.setItem("pomodoro_data", JSON.stringify(data));
+        }
+
+        function loadData() {
+          try {
+            const raw = localStorage.getItem("pomodoro_data");
+            if (!raw) return;
+            const data = JSON.parse(raw);
+
+            // Reset stats if different day
+            if (data.savedDate !== new Date().toDateString()) {
+              // New day — reset daily stats, keep settings
+              if (data.settings)
+                settings = { ...DEFAULT_SETTINGS, ...data.settings };
+              sessions = [];
+              completedPomodoros = 0;
+              totalFocusMinutes = 0;
+              currentStreak = 0;
+              return;
+            }
+
+            if (data.settings)
+              settings = { ...DEFAULT_SETTINGS, ...data.settings };
+            completedPomodoros = data.completedPomodoros || 0;
+            totalFocusMinutes = data.totalFocusMinutes || 0;
+            currentStreak = data.currentStreak || 0;
+            sessions = data.sessions || [];
+          } catch (e) {
+            /* ignore corrupted data */
+          }
+        }
+
+        // ---- Settings Modal ----
+        function openSettings() {
+          $setWork.value = settings.workMin;
+          $setShort.value = settings.shortMin;
+          $setLong.value = settings.longMin;
+          $setInterval.value = settings.longInterval;
+          $toggleAutoBreak.classList.toggle("active", settings.autoBreak);
+          $toggleAutoWork.classList.toggle("active", settings.autoWork);
+          $toggleSound.classList.toggle("active", settings.sound);
+          $settingsModal.classList.add("open");
+        }
+
+        function closeSettings() {
+          $settingsModal.classList.remove("open");
+        }
+
+        function saveSettings() {
+          settings.workMin = Math.max(
+            1,
+            Math.min(120, parseInt($setWork.value) || 25),
+          );
+          settings.shortMin = Math.max(
+            1,
+            Math.min(30, parseInt($setShort.value) || 5),
+          );
+          settings.longMin = Math.max(
+            1,
+            Math.min(60, parseInt($setLong.value) || 15),
+          );
+          settings.longInterval = Math.max(
+            2,
+            Math.min(10, parseInt($setInterval.value) || 4),
+          );
+          settings.autoBreak = $toggleAutoBreak.classList.contains("active");
+          settings.autoWork = $toggleAutoWork.classList.contains("active");
+          settings.sound = $toggleSound.classList.contains("active");
+
+          saveData();
+          closeSettings();
+          setMode(currentMode); // Refresh timer with new duration
+        }
+
+        // ---- Event Listeners ----
+        $btnStart.addEventListener("click", () => {
+          isRunning ? pauseTimer() : startTimer();
+        });
+
+        $btnReset.addEventListener("click", resetTimer);
+        $btnSkip.addEventListener("click", skipSession);
+
+        $modeTabs.addEventListener("click", (e) => {
+          const tab = e.target.closest(".mode-tab");
+          if (!tab) return;
+          setMode(tab.dataset.mode);
+        });
+
+        document
+          .getElementById("btnSettings")
+          .addEventListener("click", openSettings);
+        document
+          .getElementById("btnCloseSettings")
+          .addEventListener("click", closeSettings);
+        document
+          .getElementById("btnSaveSettings")
+          .addEventListener("click", saveSettings);
+
+        $settingsModal.addEventListener("click", (e) => {
+          if (e.target === $settingsModal) closeSettings();
+        });
+
+        // Toggles
+        [$toggleAutoBreak, $toggleAutoWork, $toggleSound].forEach((toggle) => {
+          toggle.addEventListener("click", () =>
+            toggle.classList.toggle("active"),
+          );
+          toggle.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggle.classList.toggle("active");
+            }
+          });
+        });
+
+        document
+          .getElementById("btnClearHistory")
+          .addEventListener("click", () => {
+            sessions = [];
+            completedPomodoros = 0;
+            totalFocusMinutes = 0;
+            currentStreak = 0;
+            updateStats();
+            renderHistory();
+            saveData();
+          });
+
+        // Keyboard shortcuts
+        document.addEventListener("keydown", (e) => {
+          if (e.target.tagName === "INPUT") return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            isRunning ? pauseTimer() : startTimer();
+          } else if (e.code === "KeyR") {
+            resetTimer();
+          } else if (e.code === "KeyS") {
+            skipSession();
+          }
+        });
+
+        // ---- Init ----
+        loadData();
+        updateStats();
+        renderHistory();
+        setMode("work");
+        lucide.createIcons();
+      })();
+    </script>
+  </body>
+</html>
